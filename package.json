@@ -1,0 +1,18 @@
+{
+  "name": "hayaat-welfare-trust-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hayaat Welfare Trust — charity website. Plain HTML/CSS/JS, pages built from content.js.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "checklist": "node scripts/checklist.mjs",
+    "postinstall": "node scripts/vendor.mjs",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "dependencies": {
+    "gsap": "^3.15.0",
+    "lenis": "^1.3.26"
+  }
+}

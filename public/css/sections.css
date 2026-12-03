@@ -1,0 +1,623 @@
+/* ==========================================================================
+   Hayaat Welfare Trust — the sections
+
+   The building blocks pages are made of: the hero, the quick-donate bar, the
+   emergency spotlight, counters, appeal cards and so on. Every value comes
+   from the tokens at the top of styles.css; nothing here types a raw colour
+   or easing.
+
+     1. Section heads (shared)
+     2. Hero
+     3. Quick-donate bar
+     4. Emergency spotlight
+     5. Impact
+     6. Who we are
+     7. 100% policy band
+     8. Appeal cards
+     9. Our work
+    10. Where we work
+    11. Stories, events and news
+    12. Get involved
+   ========================================================================== */
+
+
+/* ============================================== 1. Section heads ========= */
+
+.section-head { display: grid; gap: 14px; margin-bottom: var(--space-3); max-width: 760px; }
+.section-head .lead { margin-top: 4px; }
+.section-head--center { margin-inline: auto; text-align: center; justify-items: center; }
+.section-head--split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-1) var(--space-3);
+}
+.section-head--split > div { display: grid; gap: 14px; }
+@media (max-width: 860px) { .section-head--split { grid-template-columns: 1fr; } }
+
+
+/* ======================================================== 2. Hero ======== */
+
+/*
+  THE HERO. Up to three slides stacked on top of each other; the active one
+  is shown. It starts underneath the transparent header (the negative margin
+  pulls it up), so the photograph runs right to the top of the screen.
+
+  Each slide's words arrive in order — label, then the headline line by line
+  from behind its masks, then the text, then the buttons — every time a
+  slide comes in. site.js sets data-shown on the slide to start that.
+  The photograph itself settles very slowly from 108% to 100% while the
+  slide is showing: movement you feel more than see.
+*/
+.hero {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(-1 * var(--header-h));
+  display: grid;
+  min-height: max(620px, min(calc(100vh - var(--topbar-h)), 1000px));
+  min-height: max(620px, min(calc(100svh - var(--topbar-h)), 1000px));
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--night);
+}
+.hero-slides { display: grid; }
+.hero-slide {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  align-items: end;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.2s var(--ease), visibility 0s linear 1.2s;
+}
+.hero-slide[data-active] { z-index: 1; opacity: 1; visibility: visible; transition: opacity 1.2s var(--ease); }
+
+.hero-media { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.hero-image, .hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-video { opacity: 0; transition: opacity 1.2s var(--ease); }
+.hero-video[data-playing] { opacity: 1; }
+/* Two washes: one from the bottom (where the words are) and one from the
+   left, so white text is always readable whatever the photograph does. */
+.hero-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 36, 7, 0.78) 0%, rgba(10, 36, 7, 0.35) 45%, rgba(10, 36, 7, 0) 75%),
+    var(--grad-hero);
+}
+.motion .hero-slide[data-active] .hero-image,
+.motion .hero-slide[data-active] .hero-video { animation: hero-settle 12s var(--ease-out) both; }
+@keyframes hero-settle { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+.hero-content {
+  display: grid;
+  gap: 20px;
+  align-content: end;
+  padding-top: calc(var(--header-h) + var(--space-3));
+  /* Room for the slide controls, and for the quick-donate card that
+     overlaps the bottom of the hero on larger screens. */
+  padding-bottom: calc(var(--space-3) + 210px);
+  color: var(--on-dark);
+}
+.hero-heading {
+  max-width: 13ch;
+  font-size: var(--display-1);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--on-dark);
+}
+.hero-heading em { color: var(--green); }
+.hero-text { max-width: 44ch; font-size: var(--lead); line-height: 1.5; color: var(--on-dark-70); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+/* The words arriving, in order, each time a slide comes in. */
+.motion .hero-label,
+.motion .hero-text,
+.motion .hero-actions {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity var(--dur-base) var(--ease), transform var(--dur-slow) var(--ease-out);
+}
+.motion .hero-slide[data-shown] .hero-label { opacity: 1; transform: none; transition-delay: 0.1s; }
+.motion .hero-slide[data-shown] .hero-text { opacity: 1; transform: none; transition-delay: 0.55s; }
+.motion .hero-slide[data-shown] .hero-actions { opacity: 1; transform: none; transition-delay: 0.7s; }
+/* Until site.js has split it into lines, the headline waits out of sight. */
+.motion .hero-heading:not([data-split]):not([data-done]) { opacity: 0; }
+
+/* -- Controls: previous, next, pause, and a progress line per slide -------- */
+.hero-controls {
+  position: absolute;
+  z-index: 2;
+  left: 0; right: 0;
+  bottom: calc(var(--space-2) + 110px);
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-inline: auto;
+}
+.js .hero[data-many] .hero-controls { display: flex; }
+.hero-buttons { display: flex; gap: 10px; }
+.hero-button {
+  display: grid;
+  place-items: center;
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(248, 244, 234, 0.4);
+  color: var(--on-dark);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.hero-button:hover { background: var(--on-dark); border-color: var(--on-dark); color: var(--forest); }
+.hero-button .icon { width: 20px; height: 20px; }
+.hero-button .icon--play { display: none; }
+.hero-button[aria-pressed='true'] .icon--play { display: block; }
+.hero-button[aria-pressed='true'] .icon--pause { display: none; }
+
+.hero-progress { display: flex; gap: 16px; }
+.hero-progress button {
+  display: grid;
+  gap: 8px;
+  width: clamp(64px, 9vw, 140px);
+  padding-block: 10px;
+  color: var(--on-dark-70);
+  font-size: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transition: color var(--dur-fast) var(--ease);
+}
+.hero-progress button[aria-current='true'], .hero-progress button:hover { color: var(--on-dark); }
+.hero-progress-track { display: block; height: 2px; background: rgba(248, 244, 234, 0.22); border-radius: 2px; overflow: hidden; }
+/* The fill is a scaleX driven by site.js — a transform, so it costs nothing. */
+.hero-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+}
+
+@media (max-width: 860px) {
+  .hero { min-height: max(560px, min(calc(100svh - var(--topbar-h) - var(--bar-h)), 820px)); }
+  .hero-content { padding-bottom: calc(var(--space-2) + 88px); }
+  .hero-controls { bottom: var(--space-1); }
+  .hero-progress { gap: 10px; }
+  .hero-progress button { width: 44px; }
+  .hero-media::after {
+    background:
+      linear-gradient(180deg, rgba(10, 36, 7, 0.35) 0%, rgba(10, 36, 7, 0.25) 35%, rgba(10, 36, 7, 0.95) 100%);
+  }
+}
+@media (max-width: 520px) {
+  .hero-actions .btn { flex: 1 1 auto; }
+  .hero-progress-label { display: none; }
+  .hero-button { width: 46px; height: 46px; }
+}
+
+
+/* ============================================= 3. Quick-donate bar ======= */
+
+/* A white card pulled up over the bottom of the hero. On a phone it isn't
+   shown: the same form lives in the bar pinned to the bottom of the screen. */
+.qd-overlap { position: relative; z-index: 5; margin-top: -92px; }
+.qd-card {
+  display: grid;
+  gap: 16px;
+  padding: 22px 26px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-lift);
+}
+.qd-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+}
+.qd-card-title .icon { color: var(--leaf); }
+
+.qd--wide {
+  grid-template-columns: auto minmax(320px, 1.4fr) minmax(200px, 1fr) auto;
+  grid-template-areas:
+    "freq amounts appeal submit"
+    ".    other   note   note";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 10px;
+}
+.qd--wide .qd-row { grid-area: freq; }
+.qd--wide .amounts { grid-area: amounts; }
+.qd--wide .other-amount { grid-area: other; }
+.qd--wide .field { grid-area: appeal; }
+.qd--wide button[type='submit'] { grid-area: submit; width: auto; min-width: 210px; }
+.qd--wide .qd-note { grid-area: note; justify-content: flex-end; }
+.qd--wide .amount { min-height: 52px; }
+
+@media (max-width: 1180px) {
+  .qd--wide {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "freq appeal"
+      "amounts amounts"
+      "other other"
+      "submit submit"
+      "note note";
+  }
+  .qd--wide button[type='submit'] { width: 100%; }
+  .qd--wide .qd-note { justify-content: flex-start; }
+}
+@media (max-width: 860px) {
+  .qd-overlap { display: none; }
+}
+
+
+/* ======================================== 4. Emergency spotlight ========= */
+
+.emergency { margin-top: var(--space-3); }
+/* On phones there's no overlapping card, so the emergency section meets the hero. */
+@media (max-width: 860px) { .emergency { margin-top: 0; } }
+.emergency .section-head { margin-bottom: var(--space-2); }
+.emergency-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.story-media-inner { position: absolute; inset: 0; will-change: transform; }
+.emergency .story-step .lead { color: var(--on-dark-70); }
+.emergency-give { display: grid; gap: var(--space-1); margin-top: var(--space-1); }
+.emergency-amounts { display: flex; flex-wrap: wrap; gap: 10px; }
+.amount-link {
+  display: grid;
+  place-items: center;
+  min-width: 92px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1.5px solid var(--on-dark-line);
+  border-radius: var(--pill);
+  font-weight: 800;
+  font-size: 17px;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.amount-link:hover { background: var(--green); border-color: var(--green); color: var(--forest); }
+@media (max-width: 860px) {
+  .emergency .story-step { padding-block: var(--space-2); border-top: 1px solid var(--on-dark-line); }
+  .emergency .story-step:first-child { border-top: 0; padding-top: 0; }
+}
+
+
+/* ================================================ 5. Impact ============== */
+
+.impact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--on-dark-line);
+}
+.impact-stat { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.impact-value {
+  font-family: var(--font-display);
+  font-size: var(--display-1);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--green);
+  min-height: 1em;
+  display: flex;
+  align-items: center;
+}
+.impact-label { font-weight: 700; color: var(--on-dark-70); }
+.impact-note { margin-top: var(--space-1); text-align: center; color: var(--on-dark-70); }
+@media (max-width: 860px) { .impact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-3); } }
+
+
+/* ============================================== 6. Who we are ============ */
+
+.about-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+.about-media { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius-lg); overflow: visible; }
+.about-media img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-lg); }
+/* The curtain must clip to the rounded corners, so it gets its own radius. */
+.about-media::after { border-radius: var(--radius-lg); }
+.about-media.curtain { overflow: hidden; }
+.about-badge {
+  position: absolute;
+  z-index: 3;
+  right: 22px;
+  bottom: 22px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 128px; height: 128px;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--forest);
+  box-shadow: var(--shadow-lift);
+  text-align: center;
+}
+.about-badge .arabic { font-size: 40px; line-height: 1.1; }
+.about-badge small { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--leaf); }
+.about-copy { display: grid; gap: var(--space-2); }
+
+/* The statement that fills in word by word as you scroll. Each word is a
+   span with its own opacity, set by site.js from the scroll position. With
+   no script, or reduced motion, the words are simply all there. */
+.about-statement {
+  font-family: var(--font-display);
+  font-size: var(--display-3);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--forest);
+  text-wrap: pretty;
+}
+.sw { opacity: var(--o, 1); transition: opacity 0.25s linear; }
+
+@media (max-width: 860px) {
+  .about-grid { grid-template-columns: 1fr; gap: var(--space-3); }
+  .about-media { aspect-ratio: 4 / 3; }
+  .about-badge { width: 104px; height: 104px; right: 14px; bottom: 14px; }
+  .about-badge .arabic { font-size: 32px; }
+}
+
+
+/* ========================================= 7. 100% policy band =========== */
+
+.policy { position: relative; overflow: hidden; isolation: isolate; }
+.policy-glow {
+  position: absolute;
+  inset: -20% -10% auto auto;
+  width: 70vw; height: 70vw;
+  max-width: 900px; max-height: 900px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(68, 214, 44, 0.2), rgba(68, 214, 44, 0));
+  pointer-events: none;
+}
+.policy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+.policy-figure { position: relative; display: grid; place-items: center; aspect-ratio: 1; max-width: 460px; width: 100%; justify-self: center; }
+.policy-figure .count {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 13vw, 11rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--green);
+}
+/* A dashed ring, turning very slowly, like a seal. */
+.policy-ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--gold); stroke-width: 0.6; stroke-dasharray: 2 5; opacity: 0.7; }
+.motion .policy-ring { animation: ring-turn 90s linear infinite; }
+@keyframes ring-turn { to { transform: rotate(360deg); } }
+.policy-copy { display: grid; gap: var(--space-1); }
+.policy-copy h2 { max-width: 18ch; }
+.policy-points { display: grid; gap: 12px; margin-block: 8px; }
+.policy-points li { display: flex; gap: 14px; align-items: flex-start; font-size: var(--lead); color: var(--on-dark); }
+.policy-points .icon {
+  flex: none;
+  width: 28px; height: 28px;
+  padding: 5px;
+  border-radius: 50%;
+  background: rgba(68, 214, 44, 0.16);
+  color: var(--green);
+}
+@media (max-width: 860px) {
+  .policy-grid { grid-template-columns: 1fr; gap: var(--space-2); }
+  .policy-figure { max-width: 280px; }
+}
+
+
+/* ============================================== 8. Appeal cards ========== */
+
+.appeal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-1);
+}
+@media (max-width: 1100px) { .appeal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .appeal-grid { grid-template-columns: 1fr; } }
+
+.appeal-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  transition: box-shadow var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
+}
+@media (hover: hover) {
+  .appeal-card:hover { box-shadow: var(--shadow-lift); }
+}
+.appeal-card-media { position: relative; display: block; aspect-ratio: 4 / 3; }
+.appeal-card-media img { width: 100%; height: 100%; object-fit: cover; }
+.appeal-card-tags { position: absolute; top: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+.appeal-card-tags .tag { background: rgba(255, 253, 248, 0.94); }
+.appeal-card-tags .tag--emergency { background: #FDE8E4; }
+.appeal-card-body { display: grid; gap: 10px; align-content: start; flex: 1; padding: 22px 24px 24px; }
+.appeal-card-body h3 a { background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size var(--dur-base) var(--ease); }
+.appeal-card:hover .appeal-card-body h3 a { background-size: 100% 1px; }
+.appeal-card-body > p { color: var(--ink-70); }
+.appeal-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-top: auto; padding-top: 12px; }
+
+
+/* ================================================= 9. Our work =========== */
+
+.programme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+@media (max-width: 1000px) { .programme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .programme-grid { grid-template-columns: 1fr; } }
+
+.programme {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 28px 28px 30px;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-soft);
+  transition: box-shadow var(--dur-base) var(--ease), background var(--dur-base) var(--ease);
+}
+.programme:hover { box-shadow: var(--shadow-lift); }
+.programme p { color: var(--ink-70); }
+.programme-icon {
+  display: grid;
+  place-items: center;
+  width: 56px; height: 56px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--leaf);
+  transition: background var(--dur-base) var(--ease), color var(--dur-base) var(--ease), transform var(--dur-base) var(--ease-out);
+}
+.programme-icon .icon { width: 26px; height: 26px; }
+.programme:hover .programme-icon { background: var(--forest); color: var(--green); transform: rotate(-8deg); }
+.programme-stat { margin-top: 6px; font-family: var(--font-display); font-size: var(--display-4); color: var(--forest) !important; }
+.programme-arrow {
+  position: absolute;
+  top: 28px; right: 28px;
+  color: var(--leaf);
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease-out);
+}
+.programme:hover .programme-arrow, .programme:focus-visible .programme-arrow { opacity: 1; transform: none; }
+
+
+/* ============================================= 10. Where we work ========= */
+
+.where-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+.where-intro { display: grid; gap: 14px; }
+.where-tabs { position: relative; display: grid; gap: 2px; margin-top: var(--space-1); border-top: 1px solid var(--hairline); }
+.where-tab {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-display);
+  font-size: var(--display-4);
+  color: var(--ink-55);
+  transition: color var(--dur-fast) var(--ease), padding var(--dur-base) var(--ease);
+}
+.where-tab:hover { color: var(--forest); }
+.where-tab[aria-selected='true'] { color: var(--forest); padding-left: 14px; }
+.where-tab-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease-out), border-color var(--dur-fast) var(--ease);
+}
+.where-tab[aria-selected='true'] .where-tab-dot { background: var(--green); border-color: var(--green); transform: scale(1.3); }
+
+.where-stage {
+  position: relative;
+  display: grid;
+  min-height: 460px;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--grad-forest);
+  color: var(--on-dark);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Rings spreading from the corner: the circle of the logo, as a map pin's
+   ripple. Decoration, so it is pale and slow. */
+.where-rings { position: absolute; right: -120px; bottom: -120px; z-index: -1; width: 520px; height: 520px; }
+.where-rings span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 162, 74, 0.28);
+}
+.where-rings span:nth-child(2) { inset: 80px; }
+.where-rings span:nth-child(3) { inset: 160px; background: radial-gradient(closest-side, rgba(68, 214, 44, 0.16), transparent); }
+.motion .where-rings span { animation: ring-breathe 7s var(--ease) infinite alternate; }
+.motion .where-rings span:nth-child(2) { animation-delay: -2.3s; }
+.motion .where-rings span:nth-child(3) { animation-delay: -4.6s; }
+@keyframes ring-breathe { from { transform: scale(0.94); opacity: 0.6; } to { transform: scale(1.04); opacity: 1; } }
+
+.where-panel { display: grid; gap: var(--space-1); align-content: center; background: none; }  /* .on-night only for its light text and links; the card behind gives the colour */
+.where-panel h3 { color: var(--on-dark); }
+.where-panel .lead { color: var(--on-dark-70); }
+.where-panel:focus-visible { outline-offset: 8px; }
+.where-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-1); margin-block: 8px; }
+.where-stats div { padding-top: 14px; border-top: 1px solid var(--on-dark-line); }
+.where-stats dt { font-size: var(--micro); font-weight: 700; letter-spacing: 0.06em; color: var(--on-dark-70); }
+.where-stats dd { margin-top: 6px; font-family: var(--font-display); font-size: var(--display-3); color: var(--green); line-height: 1.1; }
+/* Only with the script do the panels stack and crossfade; without it they
+   are all listed, one after another. */
+.js .where-panel { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity var(--dur-base) var(--ease), transform var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-base); }
+.js .where-panel[data-on] { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-base) var(--ease) 0.1s, transform var(--dur-slow) var(--ease-out) 0.1s; }
+
+@media (max-width: 960px) {
+  .where-grid { grid-template-columns: 1fr; gap: var(--space-2); }
+  .where-tabs { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; border-top: 0; gap: 8px; padding-bottom: 4px; scrollbar-width: none; }
+  .where-tab { padding: 10px 18px; border: 1.5px solid var(--hairline); border-radius: var(--pill); font-size: 1.1rem; }
+  .where-tab[aria-selected='true'] { padding-left: 18px; border-color: var(--forest); background: var(--forest); color: var(--on-dark); }
+  .where-stage { min-height: 380px; padding: var(--space-2); }
+}
+
+
+/* ================================ 11. Stories, events and news =========== */
+
+.story-grid, .update-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
+.story-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) { .story-grid, .update-grid { grid-template-columns: 1fr; } }
+.story-card, .update-card { display: grid; gap: 12px; align-content: start; }
+.story-card-media, .update-card-media { display: block; aspect-ratio: 16 / 10; border-radius: var(--radius); overflow: hidden; }
+.story-card-media img, .update-card-media img { width: 100%; height: 100%; object-fit: cover; }
+.update-meta { display: flex; align-items: center; gap: 8px; font-size: var(--micro); font-weight: 700; color: var(--leaf); }
+.update-meta .icon { width: 16px; height: 16px; }
+.update-card p:not(.update-meta) { color: var(--ink-70); }
+.updates-block + .updates-block { margin-top: var(--space-4); }
+
+
+/* ============================================== 12. Get involved ========= */
+
+.involve-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+@media (max-width: 860px) { .involve-grid { grid-template-columns: 1fr; } }
+.involve-card {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: clamp(380px, 42vw, 560px);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--on-dark);
+}
+.involve-media { position: absolute; inset: 0; z-index: -2; transition: transform 1.4s var(--ease-out); }
+.involve-media img { width: 100%; height: 100%; object-fit: cover; }
+@media (hover: hover) { .involve-card:hover .involve-media { transform: scale(1.04); } }
+.involve-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(10, 36, 7, 0) 30%, rgba(10, 36, 7, 0.88) 100%);
+}
+.involve-body { display: grid; gap: 12px; padding: var(--space-2); max-width: 44ch; }
+.involve-title { font-family: var(--font-display); line-height: 1.05; }
+.involve-text { color: var(--on-dark-70); }
+.involve-card .link-arrow { color: var(--green); }
+.involve-card:hover .link-arrow { background-size: 100% 1.5px; }
+.involve-card:hover .link-arrow .icon { transform: translateX(3px); }
